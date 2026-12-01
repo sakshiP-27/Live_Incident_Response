@@ -11,6 +11,8 @@ export interface SocketDeps {
   retained: RetainedStore;
   onCommand: (cmd: Command) => Promise<CommandAck>;
   onSimStatus: (connected: boolean) => void;
+  /** Called with every telemetry message at the moment it is delivered to clients (after faults). */
+  onTelemetry?: (topic: string, payload: unknown) => void;
   /** Set after construction so the controller can kick sockets through the hub. */
   faults?: () => FaultController | undefined;
 }
@@ -32,7 +34,10 @@ export function attachSocket(httpServer: HttpServer, deps: SocketDeps): SocketHu
     const f = faults();
     if (f?.shouldDrop(msg.topic)) return;
     if (!msg.topic.endsWith('/alerts')) deps.retained.set(msg.topic, msg.payload);
-    const emit = () => io.of('/').to(msg.topic).emit(msg.topic, msg.payload);
+    const emit = () => {
+      deps.onTelemetry?.(msg.topic, msg.payload);
+      io.of('/').to(msg.topic).emit(msg.topic, msg.payload);
+    };
     const delay = f?.delayFor() ?? 0;
     if (delay > 0) setTimeout(emit, delay);
     else emit();

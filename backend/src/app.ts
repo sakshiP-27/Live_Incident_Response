@@ -10,6 +10,9 @@ import { SimClient } from './control/sim-client.js';
 import { VideoController } from './control/video.js';
 import { RetainedStore } from './socket/retained.js';
 import { attachSocket } from './socket/server.js';
+import { DroneTracker } from './incident/drones.js';
+import { IncidentService } from './incident/service.js';
+import { incidentRouter } from './incident/router.js';
 
 export interface AppOptions {
   simSharedSecret: string;
@@ -32,6 +35,8 @@ export function createApp(opts: AppOptions) {
   const startedAt = Date.now();
   let simConnected = false;
   let faults: FaultController | undefined;
+  let incidents: IncidentService | undefined;
+  const tracker = new DroneTracker();
 
   const hub = attachSocket(httpServer, {
     simSharedSecret: opts.simSharedSecret,
@@ -46,6 +51,12 @@ export function createApp(opts: AppOptions) {
     },
     onSimStatus: (connected) => {
       simConnected = connected;
+      if (incidents) incidents.onSimStatus(connected);
+      else tracker.setSimConnected(connected);
+    },
+    onTelemetry: (topic, payload) => {
+      tracker.ingest(topic, payload);
+      if (topic.endsWith('/alerts')) incidents?.onAlert(topic, payload);
     },
     faults: () => faults,
   });
@@ -66,6 +77,7 @@ export function createApp(opts: AppOptions) {
     droneIds: async () => (await sim.devices()).filter((d) => d.type === 'drone').map((d) => d.id),
   });
 
+  incidents = new IncidentService(hub.io, tracker);
   app.use(cors({ origin: opts.corsOrigin.includes('*') ? '*' : opts.corsOrigin }));
   app.use(express.json());
   app.use((req, _res, next) => {
@@ -92,10 +104,13 @@ export function createApp(opts: AppOptions) {
   });
 
   app.use('/api/control', controlRouter(sim, video, faults));
+  app.use('/api', incidentRouter(incidents));
+  app.use('/app', express.static(join(publicDir, 'app'), { index: false }));
+  app.get(/^\/app(\/.*)?$/, (_req, res) => res.sendFile(join(publicDir, 'app', 'index.html')));
 
   app.get('/dashboard', (_req, res) => res.sendFile(join(publicDir, 'dashboard.html')));
   app.use('/dashboard', express.static(publicDir));
-  app.get('/', (_req, res) => res.redirect('/dashboard'));
+  app.get('/', (_req, res) => res.redirect('/app/'));
 
-  return { app, httpServer, io: hub.io, publish: hub.publish, sim, video, retained, faults };
+  return { app, httpServer, incidents, io: hub.io, publish: hub.publish, sim, video, retained, faults };
 }

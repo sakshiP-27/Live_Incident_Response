@@ -1,5 +1,31 @@
-node_modules
-dist
+# dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# secrets and local settings (copy .env.example instead)
 .env
+.env.*
+!.env.example
+
+# logs
 *.log
+npm-debug.log*
+
+# OS and editor files
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# local AI-assistant state
+.kiro/
+
+# QA system: keep the code and package-lock.json, drop everything a run produces
+qa/reports/
+qa/tmp/
+qa/test-results/
+qa/playwright-report/
+qa/*.zip
