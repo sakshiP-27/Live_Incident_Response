@@ -1,9 +1,28 @@
 import { bugsActive } from './freshness.js';
 import { mountRoom } from './room.js';
 import { mountReview } from './review.js';
-import { h, ROLES } from './util.js';
+import { h, ROLES, logoMark } from './util.js';
 
 const root = document.getElementById('root');
+
+function heroCopy(incidentName) {
+  const point = (icon, title, text) => h('li', {}, h('span', { class: 'pt-ic' }, icon), h('div', {}, h('b', {}, title), h('span', {}, text)));
+  return h(
+    'section',
+    { class: 'hero-copy' },
+    h('div', { class: 'brand' }, logoMark(34), h('span', {}, 'Live Incident Response')),
+    h('h1', {}, incidentName ? 'You have been invited to a live incident' : 'One live picture for everyone in an emergency'),
+    h('p', { class: 'lede' }, 'Drones, people and messages on one shared map, updating in real time. Fire, police, paramedics and utility crews see the same thing, at the same moment.'),
+    h(
+      'ul',
+      { class: 'points' },
+      point('⚡', 'Join in seconds', 'Open a link and type your name. No account, no install.'),
+      point('🛰', 'Always honest about age', 'Every number and video says if it is live, delayed or stale.'),
+      point('📱', 'Built for the field', 'Works on a phone and on a weak connection.'),
+      point('🧾', 'Nothing is lost', 'A tamper-proof record you can replay afterwards.'),
+    ),
+  );
+}
 
 async function loadBugs() {
   try {
@@ -58,15 +77,15 @@ function landing() {
         btn.disabled = false;
       }
     } },
-    h('h1', {}, 'Live Incident Response'),
-    h('p', { class: 'muted' }, 'Start a shared live space for an emergency. You get a link. Anyone you send it to can join in seconds, with no account and nothing to install.'),
+    h('h2', { class: 'card-title' }, 'Start an incident'),
+    h('p', { class: 'muted' }, 'You get a link. Anyone you send it to can join in seconds.'),
     h('label', {}, 'Incident name', name),
     h('label', {}, 'Your name', owner),
     h('details', {}, h('summary', {}, 'Incident location'), h('div', { class: 'row' }, h('label', {}, 'Latitude', lat), h('label', {}, 'Longitude', lng)), h('label', {}, 'Label', label)),
     err,
     btn,
   );
-  root.replaceChildren(h('main', { class: 'landing' }, form));
+  root.replaceChildren(h('main', { class: 'landing hero' }, heroCopy(), form));
 }
 
 // ------------------------------------------------------------------ join
@@ -104,13 +123,14 @@ async function joinPage(token) {
       await fetch(`/api/incidents/join/${encodeURIComponent(token)}`).catch(() => undefined);
       mountRoom(root, { token, session: { name: name.value.trim(), role: role.value }, ownerKey });
     } },
-    h('h1', { testid: 'join-title' }, meta.name),
-    h('p', { class: 'muted' }, 'You are joining a live incident. You will see only this incident, only while it lasts.'),
+    h('div', { class: 'live-pill' }, h('i', {}), 'LIVE INCIDENT'),
+    h('h2', { class: 'card-title', testid: 'join-title' }, meta.name),
+    h('p', { class: 'muted' }, 'You will see only this incident, only while it lasts.'),
     h('label', {}, 'Your name', name),
     h('label', {}, 'Who are you with?', role),
     btn,
   );
-  root.replaceChildren(h('main', { class: 'landing' }, form));
+  root.replaceChildren(h('main', { class: 'landing hero' }, heroCopy(meta.name), form));
   name.focus();
 }
 

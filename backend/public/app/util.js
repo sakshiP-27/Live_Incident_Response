@@ -112,3 +112,12 @@ export function fmtValue(v) {
   if (typeof v === 'boolean') return v ? 'true' : 'false';
   return String(v);
 }
+
+/** The brand mark: a radar ring with a drone dot. */
+export function logoMark(size = 28) {
+  const span = document.createElement('span');
+  span.className = 'logo';
+  span.setAttribute('aria-hidden', 'true');
+  span.innerHTML = `<svg viewBox="0 0 32 32" width="${size}" height="${size}"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#6366f1"/></linearGradient></defs><circle cx="16" cy="16" r="14" fill="none" stroke="url(#lg)" stroke-width="2.4"/><circle cx="16" cy="16" r="8" fill="none" stroke="url(#lg)" stroke-width="2" opacity=".7"/><path d="M16 16 L26 8" stroke="url(#lg)" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="16" r="3" fill="url(#lg)"/></svg>`;
+  return span;
+}

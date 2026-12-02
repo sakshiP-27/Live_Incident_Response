@@ -3,7 +3,7 @@ import { bugsActive, DEFAULT_THRESHOLDS, LABELS, telemetryState, locationState, 
 import { MapView } from './mapview.js';
 import { playWhep } from './whep.js';
 import { describe, CATEGORIES } from './describe.js';
-import { h, $, fmtDuration, fmtAgo, fmtClock, ROLES, ROLE_COLORS, MARKER_KINDS, toast, bearingToCompass, flatten, fmtValue } from './util.js';
+import { h, $, logoMark, fmtDuration, fmtAgo, fmtClock, ROLES, ROLE_COLORS, MARKER_KINDS, toast, bearingToCompass, flatten, fmtValue } from './util.js';
 
 /* global io */
 
@@ -58,7 +58,7 @@ export function mountRoom(root, { token, session, ownerKey }) {
     h(
       'header',
       { class: 'top' },
-      h('div', { class: 'title' }, h('b', { testid: 'incident-name' }, '…'), h('span', { class: 'pill', testid: 'incident-status' }, '…'), h('span', { class: 'timer', testid: 'incident-timer', title: 'Time since the incident started' }, '00:00')),
+      h('div', { class: 'title' }, logoMark(26), h('b', { testid: 'incident-name' }, '…'), h('span', { class: 'pill', testid: 'incident-status' }, '…'), h('span', { class: 'timer', testid: 'incident-timer', title: 'Time since the incident started' }, '00:00')),
       h(
         'div',
         { class: 'top-right' },
@@ -139,6 +139,12 @@ export function mountRoom(root, { token, session, ownerKey }) {
     S.offset = msg.t - Date.now();
     S.drones = { t: msg.t, simConnected: msg.simConnected, list: msg.drones };
     if (!S.selectedDrone && msg.drones.length) S.selectedDrone = msg.drones[0].id;
+    // the list of drones changed (first data, drone added or removed): rebuild the picker
+    const ids = msg.drones.map((d) => d.id).join(',');
+    if (ids !== S.droneIds && S.joinedOnce) {
+      S.droneIds = ids;
+      renderDrone();
+    }
     renderLive();
   });
 

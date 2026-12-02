@@ -46,7 +46,7 @@ export async function runSuite(opts: { label: string; only?: string[]; concurren
   const list = ALL.filter((s) => !opts.only?.length || opts.only.some((o) => s.id.includes(o)));
   await sim.clearFaults().catch(() => undefined);
   await sim.reset().catch(() => undefined);
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ['--enable-precise-memory-info'] });
   const results: ScenarioResult[] = [];
   const log = (r: ScenarioResult) => console.log(`  ${r.status === 'pass' ? (r.flaky ? '~' : '✓') : '✗'} ${r.id}  ${(r.ms / 1000).toFixed(0)}s${r.status !== 'pass' ? '  ' + (r.error ?? r.checks.filter((c) => !c.ok).map((c) => c.desc).join(' | ')).slice(0, 160) : ''}`);
   const parallel = list.filter((s) => !s.exclusive);
